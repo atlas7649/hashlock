@@ -37,6 +37,11 @@ func TestReorderArgs(t *testing.T) {
             args: []string{"./site", "-h"},
             want: []string{"-h", "./site"},
         },
+        {
+            name: "help flag between positional arguments",
+            args: []string{"./site", "-h", "manifest.json"},
+            want: []string{"-h", "./site", "manifest.json"},
+        },
     }
 
     for _, tc := range tests {
