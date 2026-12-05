@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -272,6 +273,12 @@ func readManifest(path string) (hashlock.Manifest, error) {
 		decoder := json.NewDecoder(os.Stdin)
 		var manifest hashlock.Manifest
 		if err := decoder.Decode(&manifest); err != nil {
+			return hashlock.Manifest{}, fmt.Errorf("read manifest from stdin: %w", err)
+		}
+		var trailing interface{}
+		if err := decoder.Decode(&trailing); err == nil {
+			return hashlock.Manifest{}, fmt.Errorf("read manifest from stdin: unexpected trailing data")
+		} else if err != io.EOF {
 			return hashlock.Manifest{}, fmt.Errorf("read manifest from stdin: %w", err)
 		}
 		return manifest, nil
