@@ -31,7 +31,7 @@ func run(args []string) int {
 		fmt.Fprint(os.Stderr, usageText)
 		return 2
 	}
-	if args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
+	if args[0] == "-h" || args[0] == "-help" || args[0] == "--help" || args[0] == "help" {
 		fmt.Print(usageText)
 		return 0
 	}
