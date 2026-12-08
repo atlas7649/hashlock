@@ -284,12 +284,21 @@ func readManifest(path string) (hashlock.Manifest, error) {
 		return manifest, nil
 	}
 
-	data, err := os.ReadFile(path)
+	file, err := os.Open(path)
 	if err != nil {
 		return hashlock.Manifest{}, err
 	}
+	defer file.Close()
+
+	decoder := json.NewDecoder(file)
 	var manifest hashlock.Manifest
-	if err := json.Unmarshal(data, &manifest); err != nil {
+	if err := decoder.Decode(&manifest); err != nil {
+		return hashlock.Manifest{}, fmt.Errorf("parse manifest %s: %w", path, err)
+	}
+	var trailing interface{}
+	if err := decoder.Decode(&trailing); err == nil {
+		return hashlock.Manifest{}, fmt.Errorf("parse manifest %s: unexpected trailing data", path)
+	} else if err != io.EOF {
 		return hashlock.Manifest{}, fmt.Errorf("parse manifest %s: %w", path, err)
 	}
 	return manifest, nil
