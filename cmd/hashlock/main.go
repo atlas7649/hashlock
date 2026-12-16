@@ -358,7 +358,10 @@ func reorderArgs(fs *flag.FlagSet, args []string) []string {
 
 		name, inline, _ := splitFlagName(arg)
 		f := fs.Lookup(name)
-		isHelp := name == "h" || name == "help"
+		// The standard flag package only gives -h/-help special meaning when no
+		// flag with that name is defined, so a user-defined flag must be reordered
+		// like any other flag.
+		isHelp := (name == "h" || name == "help") && f == nil
 		if f == nil && !isHelp {
 			positionals = append(positionals, arg)
 			continue
