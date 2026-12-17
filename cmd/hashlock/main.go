@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/atlas7649/hashlock"
@@ -311,17 +312,49 @@ func writeManifest(path string, manifest hashlock.Manifest) error {
 		return encoder.Encode(manifest)
 	}
 
-	file, err := os.Create(path)
+	dir := filepath.Dir(path)
+	if dir == "" {
+		dir = "."
+	}
+
+	file, err := os.CreateTemp(dir, ".hashlock-*")
 	if err != nil {
 		return err
 	}
+	tempName := file.Name()
+	cleanup := func() {
+		_ = os.Remove(tempName)
+	}
+
+	mode := os.FileMode(0o644)
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+		if mode == 0 {
+			mode = 0o644
+		}
+	}
+	if err := file.Chmod(mode); err != nil {
+		file.Close()
+		cleanup()
+		return err
+	}
+
 	encoder := json.NewEncoder(file)
 	encoder.SetIndent("", "  ")
 	if err := encoder.Encode(manifest); err != nil {
 		file.Close()
+		cleanup()
 		return err
 	}
-	return file.Close()
+	if err := file.Close(); err != nil {
+		cleanup()
+		return err
+	}
+	if err := os.Rename(tempName, path); err != nil {
+		cleanup()
+		return err
+	}
+	return nil
 }
 
 func splitExclude(value string) []string {
