@@ -346,6 +346,11 @@ func writeManifest(path string, manifest hashlock.Manifest) error {
 		cleanup()
 		return err
 	}
+	if err := file.Sync(); err != nil {
+		file.Close()
+		cleanup()
+		return err
+	}
 	if err := file.Close(); err != nil {
 		cleanup()
 		return err
