@@ -359,6 +359,10 @@ func writeManifest(path string, manifest hashlock.Manifest) error {
 		cleanup()
 		return err
 	}
+	if dirFile, err := os.Open(dir); err == nil {
+		_ = dirFile.Sync()
+		_ = dirFile.Close()
+	}
 	return nil
 }
 
