@@ -2,8 +2,13 @@ package main
 
 import (
 	"flag"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
+
+	"github.com/atlas7649/hashlock"
 )
 
 func TestReorderArgs(t *testing.T) {
@@ -62,5 +67,44 @@ func TestRunTopLevelHelp(t *testing.T) {
 		if got := run([]string{arg}); got != 0 {
 			t.Fatalf("run(%q) = %d, want 0", arg, got)
 		}
+	}
+}
+
+func TestWriteManifestPreservesExistingMode(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "out.json")
+	if err := os.WriteFile(path, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	manifest := hashlock.Manifest{
+		Version:   hashlock.Version,
+		Algorithm: "sha256",
+		CreatedAt: time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC),
+		Files:     []hashlock.FileEntry{},
+	}
+	if err := writeManifest(path, manifest); err != nil {
+		t.Fatalf("writeManifest: %v", err)
+	}
+
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("mode = %v, want %v", info.Mode().Perm(), 0o600)
+	}
+}
+
+func TestWriteManifestRejectsDirectoryOutput(t *testing.T) {
+	dir := t.TempDir()
+	manifest := hashlock.Manifest{
+		Version:   hashlock.Version,
+		Algorithm: "sha256",
+		CreatedAt: time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC),
+		Files:     []hashlock.FileEntry{},
+	}
+	if err := writeManifest(dir, manifest); err == nil {
+		t.Fatal("expected an error when the output path is a directory")
 	}
 }
