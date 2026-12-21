@@ -1,6 +1,7 @@
 package hashlock
 
 import (
+	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -53,7 +54,7 @@ func Verify(root string, manifest Manifest, opts VerifyOptions) (Verification, e
 			report.Missing = append(report.Missing, expected.Path)
 			continue
 		}
-		if actual.Size != expected.Size || actual.SHA256 != expected.SHA256 {
+		if actual.Size != expected.Size || subtle.ConstantTimeCompare([]byte(actual.SHA256), []byte(expected.SHA256)) != 1 {
 			report.Modified = append(report.Modified, FileMismatch{
 				Path:           expected.Path,
 				ExpectedSHA256: expected.SHA256,
@@ -106,7 +107,7 @@ func Diff(old, new Manifest) (ManifestDiff, error) {
 
 	for _, entry := range old.Files {
 		if current, ok := newMap[entry.Path]; ok {
-			if current.Size != entry.Size || current.SHA256 != entry.SHA256 {
+			if current.Size != entry.Size || subtle.ConstantTimeCompare([]byte(current.SHA256), []byte(entry.SHA256)) != 1 {
 				diff.Changed = append(diff.Changed, FileChange{
 					Path:      entry.Path,
 					OldSize:   entry.Size,
