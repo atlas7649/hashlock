@@ -76,19 +76,19 @@ func scan(root string, excludes []string) ([]FileEntry, error) {
 func hashFile(path, relativePath string) (FileEntry, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return FileEntry{}, err
+		return FileEntry{}, fmt.Errorf("open %s: %w", relativePath, err)
 	}
 	defer file.Close()
 
 	stat, err := file.Stat()
 	if err != nil {
-		return FileEntry{}, err
+		return FileEntry{}, fmt.Errorf("stat %s: %w", relativePath, err)
 	}
 
 	hasher := sha256.New()
 	size, err := io.Copy(hasher, file)
 	if err != nil {
-		return FileEntry{}, err
+		return FileEntry{}, fmt.Errorf("read %s: %w", relativePath, err)
 	}
 	if size != stat.Size() {
 		return FileEntry{}, fmt.Errorf("file changed while hashing: %s", relativePath)
@@ -103,7 +103,8 @@ func hashFile(path, relativePath string) (FileEntry, error) {
 
 // normalizeExcludePattern trims an exclude pattern and canonicalizes a trailing
 // directory marker. Whitespace around or before that marker is removed, and any
-// repeated marker slashes collapse to a single slash.
+// repeated marker slashes collapse to a single slash. Patterns that contain
+// only slashes or whitespace normalize to an empty pattern.
 func normalizeExcludePattern(pattern string) string {
 	pattern = strings.TrimSpace(pattern)
 	if pattern == "" {
@@ -118,6 +119,10 @@ func normalizeExcludePattern(pattern string) string {
 				break
 			}
 			base = next
+		}
+		base = strings.TrimSpace(base)
+		if base == "" {
+			return ""
 		}
 		pattern = base + "/"
 	}
