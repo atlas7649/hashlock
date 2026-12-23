@@ -328,7 +328,7 @@ func reorderArgs(fs *flag.FlagSet, args []string) []string {
 	for i < len(args) {
 		arg := args[i]
 		if arg == "--" {
-			positionals = append(positionals, args[i:]...)
+			positionals = append(positionals, args[i+1:]...)
 			break
 		}
 		if arg == "-" || !strings.HasPrefix(arg, "-") {
