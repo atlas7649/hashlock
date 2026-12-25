@@ -250,10 +250,14 @@ func readManifest(path string) (hashlock.Manifest, error) {
 }
 
 func splitExcludes(value string) []string {
-	if strings.TrimSpace(value) == "" {
-		return nil
+	result := []string{}
+	for _, part := range strings.Split(value, ",") {
+		part = strings.TrimSpace(part)
+		if part != "" {
+			result = append(result, part)
+		}
 	}
-	return strings.Split(value, ",")
+	return result
 }
 
 func writeManifest(path string, manifest hashlock.Manifest) error {

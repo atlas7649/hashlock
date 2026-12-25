@@ -47,6 +47,16 @@ func TestReorderArgs(t *testing.T) {
 			args: []string{"./site", "-h", "manifest.json"},
 			want: []string{"-h", "./site", "manifest.json"},
 		},
+		{
+			name: "flag terminator before flags",
+			args: []string{"--", "./site", "-o", "out.json"},
+			want: []string{"./site", "-o", "out.json"},
+		},
+		{
+			name: "flag terminator after positionals",
+			args: []string{"./site", "--", "-o", "out.json"},
+			want: []string{"./site", "-o", "out.json"},
+		},
 	}
 
 	for _, tc := range tests {
@@ -57,6 +67,29 @@ func TestReorderArgs(t *testing.T) {
 			got := reorderArgs(fs, tc.args)
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("reorderArgs(%v) = %v, want %v", tc.args, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSplitExcludes(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		want  []string
+	}{
+		{name: "empty", value: "", want: []string{}},
+		{name: "whitespace", value: "   ", want: []string{}},
+		{name: "spaces around patterns", value: " *.tmp , *.log ", want: []string{"*.tmp", "*.log"}},
+		{name: "empty segments", value: "a,,b", want: []string{"a", "b"}},
+		{name: "only empty segments", value: " , , ", want: []string{}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := splitExcludes(tc.value)
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("splitExcludes(%q) = %v, want %v", tc.value, got, tc.want)
 			}
 		})
 	}
