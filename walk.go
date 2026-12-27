@@ -21,18 +21,18 @@ func scan(root string, excludes []string) ([]FileEntry, error) {
 		return nil, fmt.Errorf("%s: %w", cleanRoot, err)
 	}
 	if !info.IsDir() {
-		return nil, fmt.Errorf("%s is not a directory", root)
+		return nil, fmt.Errorf("%s is not a directory", cleanRoot)
 	}
 
 	var entries []FileEntry
 	err = filepath.WalkDir(cleanRoot, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			if path == cleanRoot {
-				return walkErr
+				return fmt.Errorf("%s: %w", cleanRoot, walkErr)
 			}
 			rel, relErr := filepath.Rel(cleanRoot, path)
 			if relErr != nil {
-				return walkErr
+				return fmt.Errorf("%s: %w", path, walkErr)
 			}
 			return fmt.Errorf("%s: %w", filepath.ToSlash(rel), walkErr)
 		}
