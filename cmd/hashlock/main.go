@@ -239,12 +239,12 @@ func readManifest(path string) (hashlock.Manifest, error) {
 		data, err = os.ReadFile(path)
 	}
 	if err != nil {
-		return hashlock.Manifest{}, err
+		return hashlock.Manifest{}, fmt.Errorf("%s: %w", path, err)
 	}
 
 	var manifest hashlock.Manifest
 	if err := json.Unmarshal(data, &manifest); err != nil {
-		return hashlock.Manifest{}, err
+		return hashlock.Manifest{}, fmt.Errorf("%s: %w", path, err)
 	}
 	return manifest, nil
 }
@@ -271,7 +271,7 @@ func writeManifest(path string, manifest hashlock.Manifest) error {
 			return fmt.Errorf("%s is a directory", path)
 		}
 	} else if !os.IsNotExist(err) {
-		return err
+		return fmt.Errorf("%s: %w", path, err)
 	}
 
 	mode := os.FileMode(0o644)
@@ -282,7 +282,7 @@ func writeManifest(path string, manifest hashlock.Manifest) error {
 	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, ".hashlock-*")
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", path, err)
 	}
 	tmpName := tmp.Name()
 
@@ -292,23 +292,23 @@ func writeManifest(path string, manifest hashlock.Manifest) error {
 	}
 	if err := writeJSON(tmp, manifest); err != nil {
 		cleanup()
-		return err
+		return fmt.Errorf("%s: %w", path, err)
 	}
 	if err := tmp.Sync(); err != nil {
 		cleanup()
-		return err
+		return fmt.Errorf("%s: %w", path, err)
 	}
 	if err := tmp.Close(); err != nil {
 		os.Remove(tmpName)
-		return err
+		return fmt.Errorf("%s: %w", path, err)
 	}
 	if err := os.Chmod(tmpName, mode); err != nil {
 		os.Remove(tmpName)
-		return err
+		return fmt.Errorf("%s: %w", path, err)
 	}
 	if err := os.Rename(tmpName, path); err != nil {
 		os.Remove(tmpName)
-		return err
+		return fmt.Errorf("%s: %w", path, err)
 	}
 
 	if parent, err := os.Open(dir); err == nil {
