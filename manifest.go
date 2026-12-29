@@ -1,6 +1,7 @@
 package hashlock
 
 import (
+	"encoding/json"
 	"strings"
 	"time"
 )
@@ -39,6 +40,21 @@ type Manifest struct {
 	CreatedAt time.Time   `json:"created_at"`
 	Excludes  []string    `json:"excludes,omitempty"`
 	Files     []FileEntry `json:"files"`
+}
+
+// UnmarshalJSON ensures that a missing or null files array is represented as
+// an empty slice rather than nil.
+func (m *Manifest) UnmarshalJSON(data []byte) error {
+	type decoded Manifest
+	var value decoded
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	if value.Files == nil {
+		value.Files = []FileEntry{}
+	}
+	*m = Manifest(value)
+	return nil
 }
 
 // Verification contains the result of comparing a directory to a manifest.
