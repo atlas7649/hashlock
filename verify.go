@@ -3,6 +3,7 @@ package hashlock
 import (
 	"crypto/subtle"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path"
@@ -81,6 +82,30 @@ func Verify(root string, manifest Manifest, opts VerifyOptions) (Verification, e
 	return report, nil
 }
 
+// UnmarshalJSON ensures that missing or null report slices are represented as
+// empty slices rather than nil.
+func (v *Verification) UnmarshalJSON(data []byte) error {
+	type decoded Verification
+	var value decoded
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	if value.OK == nil {
+		value.OK = []string{}
+	}
+	if value.Missing == nil {
+		value.Missing = []string{}
+	}
+	if value.Modified == nil {
+		value.Modified = []FileMismatch{}
+	}
+	if value.Extra == nil {
+		value.Extra = []string{}
+	}
+	*v = Verification(value)
+	return nil
+}
+
 // Diff compares two manifests and reports added, removed, and changed files.
 func Diff(old, new Manifest) (ManifestDiff, error) {
 	if err := old.Validate(); err != nil {
@@ -134,6 +159,27 @@ func Diff(old, new Manifest) (ManifestDiff, error) {
 	})
 
 	return diff, nil
+}
+
+// UnmarshalJSON ensures that missing or null diff slices are represented as
+// empty slices rather than nil.
+func (d *ManifestDiff) UnmarshalJSON(data []byte) error {
+	type decoded ManifestDiff
+	var value decoded
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	if value.Added == nil {
+		value.Added = []string{}
+	}
+	if value.Removed == nil {
+		value.Removed = []string{}
+	}
+	if value.Changed == nil {
+		value.Changed = []FileChange{}
+	}
+	*d = ManifestDiff(value)
+	return nil
 }
 
 // Validate checks that a manifest is internally consistent.

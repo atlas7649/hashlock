@@ -1,6 +1,7 @@
 package hashlock
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -215,5 +216,25 @@ func TestGenerateExcludesTrailingSlashDirectory(t *testing.T) {
 	}
 	if len(manifest.Files) != 1 || manifest.Files[0].Path != "keep.txt" {
 		t.Fatalf("unexpected files: %+v", manifest.Files)
+	}
+}
+
+func TestVerificationUnmarshalNormalizesNilSlices(t *testing.T) {
+	var report Verification
+	if err := json.Unmarshal([]byte(`{}`), &report); err != nil {
+		t.Fatalf("json.Unmarshal: %v", err)
+	}
+	if report.OK == nil || report.Missing == nil || report.Modified == nil || report.Extra == nil {
+		t.Fatalf("expected non-nil slices, got %+v", report)
+	}
+}
+
+func TestManifestDiffUnmarshalNormalizesNilSlices(t *testing.T) {
+	var diff ManifestDiff
+	if err := json.Unmarshal([]byte(`{}`), &diff); err != nil {
+		t.Fatalf("json.Unmarshal: %v", err)
+	}
+	if diff.Added == nil || diff.Removed == nil || diff.Changed == nil {
+		t.Fatalf("expected non-nil slices, got %+v", diff)
 	}
 }
