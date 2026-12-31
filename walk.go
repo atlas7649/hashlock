@@ -85,7 +85,11 @@ func hashFile(path, relativePath string) (FileEntry, error) {
 	if err != nil {
 		return FileEntry{}, fmt.Errorf("open %s: %w", relativePath, err)
 	}
-	defer file.Close()
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil && err == nil {
+			err = fmt.Errorf("close %s: %w", relativePath, closeErr)
+		}
+	}()
 
 	stat, err := file.Stat()
 	if err != nil {
