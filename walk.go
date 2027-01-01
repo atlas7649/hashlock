@@ -80,7 +80,7 @@ func scan(root string, excludes []string) ([]FileEntry, error) {
 	return entries, nil
 }
 
-func hashFile(path, relativePath string) (FileEntry, error) {
+func hashFile(path, relativePath string) (entry FileEntry, err error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return FileEntry{}, fmt.Errorf("open %s: %w", relativePath, err)
