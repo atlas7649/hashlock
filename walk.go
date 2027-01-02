@@ -32,7 +32,7 @@ func scan(root string, excludes []string) ([]FileEntry, error) {
 			}
 			rel, relErr := filepath.Rel(cleanRoot, path)
 			if relErr != nil {
-				return fmt.Errorf("%s: %w", path, walkErr)
+				return fmt.Errorf("%s: %w", path, relErr)
 			}
 			return fmt.Errorf("%s: %w", filepath.ToSlash(rel), walkErr)
 		}
